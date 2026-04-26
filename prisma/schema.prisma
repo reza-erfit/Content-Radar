@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum IdeaStatus {
+  NEW
+  SAVED
+  SCRIPTED
+  RECORDING
+  POSTED
+  ARCHIVED
+}
+
+model Source {
+  id          String          @id @default(cuid())
+  platform    String
+  url         String          @unique
+  title       String
+  author      String?
+  publishedAt DateTime?
+  rawText     String?
+  metrics     Json?
+  collectedAt DateTime        @default(now())
+  signals     ContentSignal[]
+
+  @@index([platform])
+  @@index([collectedAt])
+  @@index([publishedAt])
+}
+
+model ContentSignal {
+  id              String   @id @default(cuid())
+  sourceId         String?
+  source           Source?  @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  topic            String
+  summary          String
+  trendScore       Int      @default(5)
+  relevanceScore   Int      @default(5)
+  proofScore       Int      @default(5)
+  viralityScore    Int      @default(5)
+  depthScore       Int      @default(5)
+  localAngleScore  Int      @default(5)
+  riskScore        Int      @default(3)
+  createdAt        DateTime @default(now())
+
+  @@index([topic])
+  @@index([createdAt])
+}
+
+model DailyIdea {
+  id                    String      @id @default(cuid())
+  date                  String
+  title                 String
+  contentType           String
+  bestPlatform          String
+  trendSignal           String
+  whyNow                String
+  sources               Json
+  angle                 String
+  hooks                 Json
+  coreMessage           String
+  scriptSkeleton        Json
+  visualDirection       String
+  carousel              Json?
+  caption               String
+  riskCheck             String
+  confidenceScore       Int
+  productionDifficulty  String
+  priority              String
+  status                IdeaStatus  @default(NEW)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  assets                IdeaAsset[]
+
+  @@index([date])
+  @@index([status])
+  @@index([confidenceScore])
+}
+
+model IdeaAsset {
+  id        String    @id @default(cuid())
+  ideaId    String
+  idea      DailyIdea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  type      String
+  content   String
+  createdAt DateTime  @default(now())
+
+  @@index([ideaId])
+  @@index([type])
+}
+
+model ManualSource {
+  id        String   @id @default(cuid())
+  url       String
+  note      String?
+  createdAt DateTime @default(now())
+}
